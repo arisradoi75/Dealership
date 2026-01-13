@@ -4,6 +4,7 @@ import com.exemple.companie.model.Car;
 import com.exemple.companie.repository.CarRepository;
 import com.exemple.companie.service.CarService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
 
@@ -24,6 +25,7 @@ public class CarController {
         return carService.getCars();
     }
 
+    @PreAuthorize(("hasAuthority('ADMIN')"))
     @PostMapping("/add")
     public void addCar(@RequestBody Car car){
         carService.addCar(car);
