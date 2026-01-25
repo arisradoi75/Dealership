@@ -1,0 +1,1435 @@
+================================================================================
+File: pom.xml
+================================================================================
+
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>3.2.3</version> <relativePath/>
+    </parent>
+
+    <groupId>com.exemple</groupId>
+    <artifactId>companie</artifactId>
+    <version>0.0.1-SNAPSHOT</version>
+    <name>companie</name>
+    <description>Aplicatie inchirieri auto</description>
+
+    <properties>
+        <java.version>17</java.version>
+        <jjwt.version>0.11.5</jjwt.version> </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-jpa</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>com.mysql</groupId>
+            <artifactId>mysql-connector-j</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <optional>true</optional>
+        </dependency>
+
+        <dependency>
+            <groupId>io.jsonwebtoken</groupId>
+            <artifactId>jjwt-api</artifactId>
+            <version>${jjwt.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>io.jsonwebtoken</groupId>
+            <artifactId>jjwt-impl</artifactId>
+            <version>${jjwt.version}</version>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.jsonwebtoken</groupId>
+            <artifactId>jjwt-jackson</artifactId>
+            <version>${jjwt.version}</version>
+            <scope>runtime</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-validation</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <configuration>
+                    <excludes>
+                        <exclude>
+                            <groupId>org.projectlombok</groupId>
+                            <artifactId>lombok</artifactId>
+                        </exclude>
+                    </excludes>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>
+
+================================================================================
+File: src/main/resources/application.properties
+================================================================================
+
+spring.application.name=
+
+spring.datasource.url=jdbc:mysql://127.0.0.1:3306/db_cars?useSSL=false&serverTimezone=UTC&createDatabaseIfNotExist=true&allowPublicKeyRetrieval=true
+spring.datasource.username=root
+spring.datasource.password=Root1234
+spring.datasource.driver-class-name=com.mysql.cj.jdbc.Driver
+
+spring.jpa.hibernate.ddl-auto=update
+spring.jpa.show-sql=true
+spring.jpa.properties.hibernate.format_sql=true
+
+server.port=8080
+
+================================================================================
+File: src/main/java/com/exemple/companie/CompanieApplication.java
+================================================================================
+
+package com.exemple.companie;
+
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+
+@SpringBootApplication
+public class CompanieApplication {
+
+    public static void main(String[] args) {
+        SpringApplication.run(CompanieApplication.class, args);
+    }
+
+}
+
+================================================================================
+File: src/main/java/com/exemple/companie/controller/AuthController.java
+================================================================================
+
+package com.exemple.companie.controller;
+
+import com.exemple.companie.auth.entities.RefreshToken;
+import com.exemple.companie.auth.entities.User;
+import com.exemple.companie.auth.services.AuthService;
+import com.exemple.companie.auth.services.JwtService;
+import com.exemple.companie.auth.services.RefreshTokenService;
+import com.exemple.companie.auth.utils.AuthResponse;
+import com.exemple.companie.auth.utils.LoginRequest;
+import com.exemple.companie.auth.utils.RefreshTokenRequest;
+import com.exemple.companie.auth.utils.RegisterRequest;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+// @RestController marchează această clasă ca fiind un controller Spring MVC unde fiecare metodă returnează un obiect de domeniu în loc de o vizualizare.
+@RestController
+// @RequestMapping definește prefixul URL pentru toate endpoint-urile din acest controller.
+@RequestMapping("/api/v1/auth")
+public class AuthController {
+
+    // Serviciul principal pentru logica de autentificare și înregistrare.
+    private final AuthService authService;
+    // Serviciul pentru gestionarea token-urilor de refresh.
+    private final RefreshTokenService refreshTokenService;
+    // Serviciul pentru operațiuni legate de JWT (generare, validare).
+    private final JwtService jwtService;
+
+    // Constructorul pentru injectarea dependențelor (Dependency Injection).
+    public AuthController(AuthService authService, RefreshTokenService refreshTokenService, JwtService jwtService) {
+        this.authService = authService;
+        this.refreshTokenService = refreshTokenService;
+        this.jwtService = jwtService;
+    }
+
+    // Endpoint pentru înregistrarea unui utilizator nou.
+    // @PostMapping mapează cererile HTTP POST la această metodă.
+    @PostMapping("/register")
+    public ResponseEntity<AuthResponse> register(@RequestBody RegisterRequest registerRequest) {
+        // Apelează serviciul de autentificare pentru a înregistra utilizatorul și returnează răspunsul (inclusiv token-uri) într-un ResponseEntity cu status 200 OK.
+        return ResponseEntity.ok(authService.register(registerRequest));
+    }
+
+    // Endpoint pentru autentificarea unui utilizator existent.
+    @PostMapping("/login")
+    public ResponseEntity<AuthResponse> login(@RequestBody LoginRequest loginRequest) {
+        // Apelează serviciul de autentificare pentru a loga utilizatorul și returnează răspunsul.
+        return ResponseEntity.ok(authService.login(loginRequest));
+    }
+
+    // Endpoint pentru reîmprospătarea token-ului de acces folosind un refresh token.
+    @PostMapping("/refresh")
+    public ResponseEntity<AuthResponse> refreshToken(@RequestBody RefreshTokenRequest refreshTokenRequest) {
+        // Verifică dacă refresh token-ul primit este valid (există în DB și nu a expirat).
+        RefreshToken refresgToken = refreshTokenService.verifyRefreshToken(refreshTokenRequest.getRefreshToken());
+
+        // Obține utilizatorul asociat acestui refresh token.
+        User user = refresgToken.getUser();
+
+        // Generează un nou access token pentru utilizator.
+        String accesToken = jwtService.generateToken(user);
+
+        // Returnează noul access token și refresh token-ul existent într-un obiect AuthResponse.
+        return ResponseEntity.ok(AuthResponse.builder()
+                .accessToken(accesToken)
+                .refreshToken(refresgToken.getRefreshToken())
+                .build());
+    }
+
+}
+
+================================================================================
+File: src/main/java/com/exemple/companie/controller/CarController.java
+================================================================================
+
+package com.exemple.companie.controller;
+
+import com.exemple.companie.model.Car;
+import com.exemple.companie.repository.CarRepository;
+import com.exemple.companie.service.CarService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/cars")
+public class CarController {
+
+    private final CarService carService;
+    @Autowired
+    public CarController(CarService carService) {
+        this.carService = carService;
+    }
+
+    @GetMapping("/all")
+    public List<Car> getAllCars(){
+        return carService.getCars();
+    }
+
+    @PreAuthorize(("hasAuthority('ADMIN')"))
+    @PostMapping("/add")
+    public void addCar(@RequestBody Car car){
+        carService.addCar(car);
+    }
+    @DeleteMapping("/delete/{id}")
+    public void deleteCarById(@PathVariable Long id){
+        carService.deleteCarById(id);
+    }
+
+    @GetMapping("/brand/{marca}")
+    public List<Car> getCarFromBrand(@PathVariable String marca){
+        return carService.getCarFromBrand(marca);
+    }
+
+    @GetMapping("/priceAsc")
+    public List<Car> getCarByPriceAsc(){
+        return carService.getCarByPriceAsc();
+    }
+
+    @GetMapping("/priceDesc")
+    public List<Car> getCarByPriceDesc(){
+        return carService.getCarByPriceDesc();
+    }
+
+}
+
+================================================================================
+File: src/main/java/com/exemple/companie/controller/BookingController.java
+================================================================================
+
+package com.exemple.companie.controller;
+
+import com.exemple.companie.dto.BookingDTO;
+import com.exemple.companie.model.Booking;
+import com.exemple.companie.repository.BookingRepository;
+import com.exemple.companie.service.BookingService;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.security.Principal;
+
+@RestController
+@RequestMapping("api/bookings")
+public class BookingController {
+
+    private final BookingService bookingService;
+
+    public BookingController(BookingService bookingService) {
+        this.bookingService = bookingService;
+    }
+
+    @PostMapping("/rent")
+    public ResponseEntity<Booking> rentCar(@RequestBody BookingDTO bookingDTO , Principal principal) {
+        String username = principal.getName();
+
+        Booking booking = bookingService.createBooking(bookingDTO , username);
+        return ResponseEntity.ok(booking);
+    }
+
+}
+
+================================================================================
+File: src/main/java/com/exemple/companie/model/Car.java
+================================================================================
+
+package com.exemple.companie.model;
+
+import jakarta.persistence.*;
+
+@Entity
+@Table(name = "cars")
+public class Car {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(name = "nr_Inmatriculare")
+    private String nrInmatriculare;
+
+    @Column(nullable = false)
+    private String marca;
+
+    @Column(nullable = false)
+    private String model;
+
+    private String culoare;
+
+    @Column(name = "an_fabricatie")
+    private int anFabricatie;
+
+    @Column(name = "tip_combustibil")
+    private String tipCombustibil;
+
+    private int putere;
+
+    private double pret;
+
+    private boolean isRented = false;
+
+    @Column(name = "car_type" , nullable = false)
+    private CarType carType;
+
+    public Car(Long id, String nrInmatriculare, String marca, String model, String culoare, int anFabricatie, String tipCombustibil, int putere, double pret ,  CarType carType) {
+        this.id = id;
+        this.nrInmatriculare = nrInmatriculare;
+        this.marca = marca;
+        this.model = model;
+        this.culoare = culoare;
+        this.anFabricatie = anFabricatie;
+        this.tipCombustibil = tipCombustibil;
+        this.putere = putere;
+        this.pret = pret;
+        this.carType = carType;
+    }
+
+    public Car() {
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
+    }
+
+    public String getNrInmatriculare() {
+        return nrInmatriculare;
+    }
+
+    public void setNrInmatriculare(String nrInmatriculare) {
+        this.nrInmatriculare = nrInmatriculare;
+    }
+
+    public String getMarca() {
+        return marca;
+    }
+
+    public void setMarca(String marca) {
+        this.marca = marca;
+    }
+
+    public String getModel() {
+        return model;
+    }
+
+    public void setModel(String model) {
+        this.model = model;
+    }
+
+    public String getCuloare() {
+        return culoare;
+    }
+
+    public void setCuloare(String culoare) {
+        this.culoare = culoare;
+    }
+
+    public int getAnFabricatie() {
+        return anFabricatie;
+    }
+
+    public void setAnFabricatie(int anFabricatie) {
+        this.anFabricatie = anFabricatie;
+    }
+
+    public String getTipCombustibil() {
+        return tipCombustibil;
+    }
+
+    public void setTipCombustibil(String tipCombustibil) {
+        this.tipCombustibil = tipCombustibil;
+    }
+
+    public int getPutere() {
+        return putere;
+    }
+
+    public void setPutere(int putere) {
+        this.putere = putere;
+    }
+
+    public double getPret() {
+        return pret;
+    }
+
+    public void setPret(double pret) {
+        this.pret = pret;
+    }
+
+    public CarType getCarType() {
+        return carType;
+    }
+
+    public void setCarType(CarType carType) {
+        this.carType = carType;
+    }
+
+    public boolean isRented() {
+        return isRented;
+    }
+
+    public void setRented(boolean rented) {
+        isRented = rented;
+    }
+}
+
+================================================================================
+File: src/main/java/com/exemple/companie/model/CarType.java
+================================================================================
+
+package com.exemple.companie.model;
+
+public enum CarType {
+    ELECTRIC,
+    FUEL
+}
+
+================================================================================
+File: src/main/java/com/exemple/companie/model/Booking.java
+================================================================================
+
+package com.exemple.companie.model;
+
+import com.exemple.companie.auth.entities.User;
+import com.exemple.companie.repository.CarRepository;
+import jakarta.persistence.*;
+import lombok.*;
+
+import java.time.LocalDate;
+
+@Entity
+@NoArgsConstructor
+@AllArgsConstructor
+@Data
+@Builder
+@Table(name = "bookins")
+public class Booking {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+
+    private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id",nullable = false)
+    private User user;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "car_id",nullable = false)
+    private Car car;
+
+    private LocalDate startDate;
+    private LocalDate endDate;
+
+    private double totalPrice;
+
+    private String status;
+
+
+
+}
+
+================================================================================
+File: src/main/java/com/exemple/companie/dto/BookingDTO.java
+================================================================================
+
+package com.exemple.companie.dto;
+
+import lombok.Data;
+
+import java.time.LocalDate;
+
+@Data
+public class BookingDTO {
+    private Long carId;
+    private LocalDate startDate;
+    private LocalDate endDate;
+}
+
+================================================================================
+File: src/main/java/com/exemple/companie/repository/CarRepository.java
+================================================================================
+
+package com.exemple.companie.repository;
+
+import com.exemple.companie.model.Car;
+import com.exemple.companie.model.CarType;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.util.List;
+
+public interface CarRepository extends JpaRepository<Car, Long> {
+
+    Car findByNrInmatriculare(String nrInmatriculare);
+    void deleteByNrInmatriculare(String nrInmatriculare);
+
+}
+
+================================================================================
+File: src/main/java/com/exemple/companie/repository/BookingRepository.java
+================================================================================
+
+package com.exemple.companie.repository;
+
+import com.exemple.companie.model.Booking;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+public interface BookingRepository extends JpaRepository<Booking, Long> {
+}
+
+================================================================================
+File: src/main/java/com/exemple/companie/service/CarService.java
+================================================================================
+
+package com.exemple.companie.service;
+
+import com.exemple.companie.model.Car;
+import com.exemple.companie.repository.CarRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.stream.Collectors;
+
+import static java.util.Locale.filter;
+
+@Service
+public class CarService {
+
+    private CarRepository carRepository;
+
+    @Autowired
+    public CarService(CarRepository carRepository) {
+        this.carRepository = carRepository;
+    }
+
+    public void addCar(Car car){
+        carRepository.save(car);
+    }
+
+    public void deleteCarById(Long id){
+        carRepository.deleteById(id);
+    }
+    public List<Car> getCars(){
+        return carRepository.findAll();
+    }
+
+    public List<Car> getCarFromBrand(String marca){
+        return carRepository.findAll().stream()
+                .filter(car -> marca.equals(car.getMarca()))
+                .collect(Collectors.toList());
+    }
+
+    public List<Car> getCarByPriceAsc(){
+        return carRepository.findAll().stream()
+                .sorted((c1,c2) -> Double.compare(c1.getPret(),c2.getPret()))
+                .collect(Collectors.toList());
+    }
+
+    public List<Car>getCarByPriceDesc(){
+        return carRepository.findAll().stream()
+                .sorted((c1,c2) -> Double.compare(c2.getPret(),c1.getPret()))
+                .collect(Collectors.toList());
+    }
+
+}
+
+================================================================================
+File: src/main/java/com/exemple/companie/service/BookingService.java
+================================================================================
+
+package com.exemple.companie.service;
+
+import com.exemple.companie.auth.entities.User;
+import com.exemple.companie.auth.repositories.UserRepository;
+import com.exemple.companie.auth.utils.RegisterRequest;
+import com.exemple.companie.dto.BookingDTO;
+import com.exemple.companie.model.Booking;
+import com.exemple.companie.model.Car;
+import com.exemple.companie.model.CarType;
+import com.exemple.companie.repository.BookingRepository;
+import com.exemple.companie.repository.CarRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.temporal.ChronoUnit;
+
+@Service
+public class BookingService {
+
+    private final BookingRepository bookingRepository;
+    private final CarRepository carRepository;
+
+    private final UserRepository userRepository;
+    public BookingService(BookingRepository bookingRepository, CarRepository carRepository, UserRepository userRepository) {
+        this.bookingRepository = bookingRepository;
+        this.carRepository = carRepository;
+        this.userRepository = userRepository;
+    }
+
+    @Transactional
+    public Booking createBooking(BookingDTO bookingDTO , String email){
+        User user = userRepository.findByEmail(email).get();
+
+        Car car = carRepository.findById(bookingDTO.getCarId()).get();
+        if(car.isRented()){
+            throw new IllegalStateException("Car is already rented");
+        }
+        long zile = ChronoUnit.DAYS.between(bookingDTO.getStartDate(), bookingDTO.getEndDate());
+
+        double pretZi = car.getPret();
+        double pretTotal = pretZi * zile;
+
+        if(car.getCarType() == CarType.ELECTRIC){
+            pretTotal = pretTotal * 0.9;
+        } else if(car.getCarType() == CarType.FUEL){
+            pretTotal = pretTotal * 1.5;
+        }
+        Booking booking = Booking.builder()
+                .user(user)
+                .car(car)
+                .startDate(bookingDTO.getStartDate())
+                .endDate(bookingDTO.getEndDate())
+                .totalPrice(pretTotal)
+                .status("ACTIVE")
+                .build();
+
+        car.setRented(true);
+        carRepository.save(car);
+
+        return bookingRepository.save(booking);
+    }
+
+
+
+}
+
+================================================================================
+File: src/main/java/com/exemple/companie/auth/config/ApplicationConfig.java
+================================================================================
+
+package com.exemple.companie.auth.config;
+
+import com.exemple.companie.auth.repositories.UserRepository;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.AuthenticationProvider;
+import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
+import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+
+// @Configuration indică faptul că această clasă conține definiții de bean-uri Spring.
+@Configuration
+public class ApplicationConfig {
+
+    private final UserRepository userRepository;
+
+    // Constructor pentru injectarea repository-ului de utilizatori.
+    public ApplicationConfig(UserRepository userRepository) {
+        this.userRepository = userRepository;
+    }
+
+    // Definește un bean pentru UserDetailsService.
+    // Acesta este folosit de Spring Security pentru a încărca datele utilizatorului în timpul autentificării.
+    @Bean
+    public UserDetailsService userDetailsService() {
+        // Implementare funcțională: caută utilizatorul după email.
+        // Dacă nu este găsit, aruncă o excepție UsernameNotFoundException.
+        return username -> userRepository.findByEmail(username)
+                .orElseThrow(() -> new UsernameNotFoundException("User not found with email: " + username));
+    }
+
+    // Definește un bean pentru AuthenticationProvider.
+    // Acesta este responsabil pentru logica de autentificare (verificarea credențialelor).
+    @Bean
+    public AuthenticationProvider authenticationProvider() {
+        // Folosim DaoAuthenticationProvider, care este implementarea standard ce folosește un UserDetailsService și un PasswordEncoder.
+        DaoAuthenticationProvider authenticationProvider = new DaoAuthenticationProvider();
+        authenticationProvider.setUserDetailsService(userDetailsService()); // Setează serviciul de încărcare a utilizatorilor.
+        authenticationProvider.setPasswordEncoder(passwordEncoder()); // Setează encoder-ul pentru verificarea parolelor.
+        return authenticationProvider;
+    }
+
+    // Definește un bean pentru AuthenticationManager.
+    // Acesta este punctul central de intrare pentru autentificare în Spring Security.
+    @Bean
+    public AuthenticationManager authenticationManager(AuthenticationConfiguration config) throws Exception {
+        // Obține AuthenticationManager din configurația Spring Security.
+        return config.getAuthenticationManager();
+    }
+
+    // Definește un bean pentru PasswordEncoder.
+    // Acesta este folosit pentru a cripta parolele la înregistrare și pentru a le verifica la login.
+    @Bean
+    public PasswordEncoder passwordEncoder() {
+        // Folosim BCrypt, un algoritm de hashing puternic și standard în industrie.
+        return new BCryptPasswordEncoder();
+    }
+
+}
+
+================================================================================
+File: src/main/java/com/exemple/companie/auth/config/SecurityConfiguration.java
+================================================================================
+
+package com.exemple.companie.auth.config;
+
+import com.exemple.companie.auth.services.AuthFilterService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.security.authentication.AuthenticationProvider;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+
+// @Configuration indică o clasă de configurare Spring.
+@Configuration
+// @RequiredArgsConstructor generează constructorul pentru câmpurile finale.
+@RequiredArgsConstructor
+// @EnableMethodSecurity activează securitatea la nivel de metodă (ex: @PreAuthorize).
+@EnableMethodSecurity
+// @EnableWebSecurity activează suportul pentru securitatea web în Spring Security.
+@EnableWebSecurity
+public class SecurityConfiguration {
+
+    // Filtrul nostru personalizat pentru autentificarea JWT.
+    private final AuthFilterService authFilterService;
+    // Provider-ul de autentificare definit în ApplicationConfig.
+    private final AuthenticationProvider authenticationProvider;
+
+    // Definește lanțul de filtre de securitate (SecurityFilterChain).
+    // Aici configurăm regulile de acces HTTP.
+    @Bean
+    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+        http
+                // Dezactivăm protecția CSRF (Cross-Site Request Forgery) deoarece folosim token-uri JWT și sesiuni stateless.
+                .csrf(AbstractHttpConfigurer::disable)
+
+                // Configurăm autorizarea cererilor HTTP.
+                .authorizeHttpRequests(auth -> auth
+                        // Permitem accesul public (neautentificat) la endpoint-urile de autentificare.
+                        .requestMatchers("/api/v1/auth/**").permitAll()
+                        // Permitem accesul public la endpoint-urile pentru resetarea parolei.
+                        .requestMatchers("/forgotPassword/**").permitAll()
+                        // Permitem accesul public la endpoint-urile pentru fișiere (dacă există).
+                        .requestMatchers("/file/**").permitAll()
+                        // Orice altă cerere necesită autentificare.
+                        .anyRequest().authenticated())
+
+                // Configurăm managementul sesiunilor.
+                .sessionManagement(session -> session
+                        // Setăm politica de creare a sesiunilor la STATELESS.
+                        // Asta înseamnă că serverul nu va păstra starea sesiunii între cereri (fiecare cerere trebuie să fie autentificată, de obicei prin token).
+                        .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+
+                // Setăm provider-ul de autentificare.
+                .authenticationProvider(authenticationProvider)
+
+                // Adăugăm filtrul nostru JWT (authFilterService) înainte de filtrul standard UsernamePasswordAuthenticationFilter.
+                // Astfel, verificăm token-ul JWT înainte de a încerca autentificarea standard.
+                .addFilterBefore(authFilterService, UsernamePasswordAuthenticationFilter.class);
+
+        // Construim și returnăm lanțul de filtre.
+        return http.build();
+    }
+}
+
+================================================================================
+File: src/main/java/com/exemple/companie/auth/entities/RefreshToken.java
+================================================================================
+
+package com.exemple.companie.auth.entities;
+
+import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
+import java.time.Instant;
+
+@Entity
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+@Getter
+public class RefreshToken {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Integer tokenId;
+
+    @Column(nullable = false , length = 500)
+    private String refreshToken;
+
+    @Column(nullable = false)
+    private Instant expirationTime;
+
+    @OneToOne
+    private User user;
+
+
+
+}
+
+================================================================================
+File: src/main/java/com/exemple/companie/auth/entities/TypeUser.java
+================================================================================
+
+package com.exemple.companie.auth.entities;
+
+public enum TypeUser {
+    ADMIN,
+    USER
+}
+
+================================================================================
+File: src/main/java/com/exemple/companie/auth/entities/User.java
+================================================================================
+
+package com.exemple.companie.auth.entities;
+
+import jakarta.persistence.*;
+import jakarta.validation.constraints.Email;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.userdetails.UserDetails;
+
+import java.util.Collection;
+import java.util.List;
+
+@Entity
+@Table(name = "users")
+@AllArgsConstructor
+@NoArgsConstructor
+@Getter
+@Builder
+public class User implements UserDetails {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Integer userId;
+
+    private String name;
+
+    @Column(unique = true)
+    private String username;
+
+    @Column(unique = true)
+    @Email(message = "exemple123@exemple.com")
+    private String email;
+
+    private String password;
+
+    @OneToOne(mappedBy = "user")
+    private RefreshToken refreshToken;
+
+    @Enumerated(EnumType.STRING)
+    private TypeUser type;
+
+    @Override
+    public Collection<? extends GrantedAuthority> getAuthorities() {
+        return List.of(new SimpleGrantedAuthority(type.name()));
+    }
+
+    @Override
+    public String getPassword() {
+        return password;
+    }
+
+    @Override
+    public String getUsername() {
+        return email;
+    }
+
+    @Override
+    public boolean isAccountNonExpired() {
+        return true;
+    }
+
+    @Override
+    public boolean isAccountNonLocked() {
+        return true;
+    }
+
+    @Override
+    public boolean isCredentialsNonExpired() {
+        return true;
+    }
+
+    @Override
+    public boolean isEnabled() {
+        return true;
+    }
+}
+
+================================================================================
+File: src/main/java/com/exemple/companie/auth/repositories/RefreshTokenRepository.java
+================================================================================
+
+package com.exemple.companie.auth.repositories;
+
+import com.exemple.companie.auth.entities.RefreshToken;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.util.Optional;
+
+public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Integer> {
+    Optional<RefreshToken> findByRefreshToken(String refreshToken);
+}
+
+================================================================================
+File: src/main/java/com/exemple/companie/auth/repositories/UserRepository.java
+================================================================================
+
+package com.exemple.companie.auth.repositories;
+
+import com.exemple.companie.auth.entities.User;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.util.Optional;
+
+public interface UserRepository extends JpaRepository<User, Integer> {
+    Optional<User> findByEmail(String username);
+}
+
+================================================================================
+File: src/main/java/com/exemple/companie/auth/services/AuthFilterService.java
+================================================================================
+
+package com.exemple.companie.auth.services;
+
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.lang.NonNull;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
+import org.springframework.stereotype.Service;
+import org.springframework.web.filter.OncePerRequestFilter;
+
+import java.io.IOException;
+
+// @Service marchează clasa ca fiind un serviciu Spring.
+// OncePerRequestFilter asigură că filtrul este executat o singură dată per request.
+@Service
+public class AuthFilterService extends OncePerRequestFilter {
+
+        // Serviciul pentru manipularea JWT-urilor.
+        private final JwtService jwtService;
+
+        // Serviciul pentru încărcarea detaliilor utilizatorului.
+        private final UserDetailsService userDetailsService;
+
+        // Constructor pentru injectarea dependențelor.
+        public AuthFilterService(JwtService jwtService, UserDetailsService userDetailsService) {
+            this.jwtService = jwtService;
+            this.userDetailsService = userDetailsService;
+        }
+
+
+        // Metoda principală a filtrului, executată pentru fiecare request.
+        @Override
+        protected void doFilterInternal(@NonNull HttpServletRequest request,
+                                        @NonNull HttpServletResponse response,
+                                        @NonNull FilterChain filterChain) throws ServletException, IOException {
+
+            // Obține header-ul de autorizare din request.
+            final String authHeader = request.getHeader("Authorization");
+            String jwt;
+            String username;
+
+            // Verifică dacă header-ul există și începe cu "Bearer ".
+            if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+                // Dacă nu, continuă cu următorul filtru din lanț fără a face nimic.
+                filterChain.doFilter(request, response);
+                return;
+            }
+
+            // Extrage token-ul JWT din header (elimină prefixul "Bearer ").
+            jwt = authHeader.substring(7);
+
+            // Extrage username-ul din token.
+            username = jwtService.extractUsername(jwt);
+
+            // Dacă username-ul există și utilizatorul nu este deja autentificat în contextul de securitate.
+            if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
+                // Încarcă detaliile utilizatorului din baza de date.
+                UserDetails userDetails = userDetailsService.loadUserByUsername(username);
+
+                // Verifică dacă token-ul este valid pentru utilizatorul respectiv.
+                if(jwtService.isTokenValid(jwt, userDetails)) {
+                    // Creează un obiect de autentificare.
+                    UsernamePasswordAuthenticationToken authenticationToken = new UsernamePasswordAuthenticationToken(
+                            userDetails,
+                            null,
+                            userDetails.getAuthorities()
+                    );
+
+                    // Setează detaliile autentificării (ex: adresa IP).
+                    authenticationToken.setDetails(
+                            new WebAuthenticationDetailsSource().buildDetails(request)
+                    );
+
+                    // Setează autentificarea în contextul de securitate Spring.
+                    SecurityContextHolder.getContext().setAuthentication(authenticationToken);
+                }
+            }
+
+            // Continuă cu următorul filtru din lanț.
+            filterChain.doFilter(request, response);
+        }
+}
+
+================================================================================
+File: src/main/java/com/exemple/companie/auth/services/AuthService.java
+================================================================================
+
+package com.exemple.companie.auth.services;
+
+import com.exemple.companie.auth.entities.User;
+import com.exemple.companie.auth.entities.TypeUser;
+import com.exemple.companie.auth.repositories.UserRepository;
+import com.exemple.companie.auth.utils.AuthResponse;
+import com.exemple.companie.auth.utils.LoginRequest;
+import com.exemple.companie.auth.utils.RegisterRequest;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+
+
+// @Service indică faptul că această clasă este un serviciu Spring (componentă de business logic).
+@Service
+// @RequiredArgsConstructor generează un constructor cu argumente pentru toate câmpurile finale (final).
+@RequiredArgsConstructor
+public class AuthService {
+
+    // Encoder pentru criptarea parolelor.
+    private final PasswordEncoder passwordEncoder;
+    // Repository pentru accesul la datele utilizatorilor.
+    private final UserRepository userRepository;
+    // Serviciu pentru generarea token-urilor JWT.
+    private final JwtService jwtService;
+    // Serviciu pentru gestionarea refresh token-urilor.
+    private final RefreshTokenService refreshTokenService;
+    // Managerul de autentificare Spring Security.
+    private final AuthenticationManager authenticationManager;
+
+    // Metoda pentru înregistrarea unui utilizator nou.
+    public AuthResponse register(RegisterRequest registerRequest) {
+        // Construiește un obiect User folosind datele din cererea de înregistrare.
+        var user = User.builder()
+                .name(registerRequest.getName()) // Setează numele.
+                .email(registerRequest.getEmail()) // Setează email-ul.
+                .username(registerRequest.getUsername()) // Setează username-ul.
+                .password(passwordEncoder.encode(registerRequest.getPassword())) // Criptează și setează parola.
+                .type(TypeUser.USER) // Setează tipul utilizatorului (implicit USER).
+                .build();
+
+        // Salvează utilizatorul în baza de date.
+        User savedUser = userRepository.save(user);
+
+        // Generează un access token JWT pentru utilizatorul salvat.
+        var accessToken = jwtService.generateToken(savedUser);
+
+        // Creează un refresh token pentru utilizator.
+        var refreshToken = refreshTokenService.createRefreshToken(savedUser.getEmail());
+
+        // Returnează un obiect AuthResponse care conține token-urile și detaliile utilizatorului.
+        return AuthResponse.builder()
+                .accessToken(accessToken)
+                .refreshToken(refreshToken.getRefreshToken())
+                .name(savedUser.getName())
+                .email(savedUser.getEmail())
+                .build();
+    }
+
+    // Metoda pentru autentificarea unui utilizator.
+    public AuthResponse login(LoginRequest loginRequest) {
+        // Autentifică utilizatorul folosind AuthenticationManager.
+        // Dacă autentificarea eșuează, se va arunca o excepție.
+        authenticationManager.authenticate(
+                new UsernamePasswordAuthenticationToken(
+                        loginRequest.getEmail(), // Folosește email-ul ca principal.
+                        loginRequest.getPassword() // Parola.
+                )
+        );
+
+        // Caută utilizatorul în baza de date după email.
+        var user = userRepository.findByEmail(loginRequest.getEmail())
+                .orElseThrow(() -> new UsernameNotFoundException("User not found!")); // Aruncă excepție dacă nu e găsit.
+
+        // Generează un access token JWT.
+        var accessToken = jwtService.generateToken(user);
+
+        // Creează (sau returnează unul existent) un refresh token.
+        var refreshToken = refreshTokenService.createRefreshToken(loginRequest.getEmail());
+
+        // Returnează răspunsul cu token-uri.
+        return AuthResponse.builder()
+                .accessToken(accessToken)
+                .refreshToken(refreshToken.getRefreshToken())
+                .name(user.getName())
+                .email(user.getEmail())
+                .build();
+    }
+}
+
+================================================================================
+File: src/main/java/com/exemple/companie/auth/services/JwtService.java
+================================================================================
+
+package com.exemple.companie.auth.services;
+
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.SignatureAlgorithm;
+import io.jsonwebtoken.io.Decoders;
+import io.jsonwebtoken.security.Keys;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.stereotype.Service;
+
+import java.security.Key;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.function.Function;
+
+// @Service marchează clasa ca fiind un serviciu Spring.
+@Service
+public class JwtService {
+    // Cheia secretă folosită pentru semnarea token-urilor JWT. Ar trebui să fie păstrată în siguranță (ex: variabile de mediu).
+    private static final String SECRET_KEY = "BF7FD11ACE545745B7BA1AF98B6F156D127BC7BB544BAB6A4FD74E4FC7";
+
+    // Extrage username-ul (subiectul) din token-ul JWT.
+    public String extractUsername(String token) {
+        return extractClaim(token, Claims::getSubject);
+    }
+
+    // Metodă generică pentru extragerea unei anumite informații (claim) din token.
+    public <T> T extractClaim(String token, Function<Claims, T> claimsResolver) {
+        final Claims claims = extractAllClaims(token);
+        return claimsResolver.apply(claims);
+    }
+
+    // Extrage toate informațiile (claims) din token-ul JWT.
+    private Claims extractAllClaims(String token) {
+        return Jwts
+                .parserBuilder()
+                .setSigningKey(getSignInKey()) // Setează cheia de semnare pentru verificare.
+                .build()
+                .parseClaimsJws(token) // Parsează token-ul.
+                .getBody(); // Returnează corpul token-ului (payload).
+    }
+
+    // Decodifică cheia secretă din format Base64 și returnează un obiect Key.
+    private Key getSignInKey() {
+        byte[] keyBytes = Decoders.BASE64.decode(SECRET_KEY);
+        return Keys.hmacShaKeyFor(keyBytes);
+    }
+
+    // Generează un token JWT pentru un utilizator, fără claim-uri extra.
+    public String generateToken(UserDetails userDetails) {
+        return generateToken(new HashMap<>(), userDetails);
+    }
+
+    // Generează un token JWT cu claim-uri extra și detaliile utilizatorului.
+    public String generateToken(
+            Map<String, Object> extraClaims,
+            UserDetails userDetails
+    ) {
+        extraClaims = new HashMap<>(extraClaims);
+        // Adaugă rolurile utilizatorului în claim-uri.
+        extraClaims.put("role", userDetails.getAuthorities());
+        return Jwts
+                .builder()
+                .setClaims(extraClaims) // Setează claim-urile.
+                .setSubject(userDetails.getUsername()) // Setează subiectul (username-ul).
+                .setIssuedAt(new Date(System.currentTimeMillis())) // Setează data emiterii.
+                .setExpiration(new Date(System.currentTimeMillis() + 25 * 100000)) // Setează data expirării.
+                .signWith(getSignInKey(), SignatureAlgorithm.HS256) // Semnează token-ul cu cheia secretă și algoritmul HS256.
+                .compact(); // Construiește token-ul string.
+    }
+
+    // Verifică dacă un token este valid pentru un anumit utilizator.
+    public boolean isTokenValid(String token, UserDetails userDetails) {
+        final String username = extractUsername(token);
+        // Token-ul este valid dacă username-ul corespunde și token-ul nu este expirat.
+        return (username.equals(userDetails.getUsername()) && !isTokenExpired(token));
+    }
+
+    // Verifică dacă token-ul este expirat.
+    private boolean isTokenExpired(String token) {
+        return extractExpiration(token).before(new Date());
+    }
+
+    // Extrage data expirării din token.
+    private Date extractExpiration(String token) {
+        return extractClaim(token, Claims::getExpiration);
+    }
+}
+
+================================================================================
+File: src/main/java/com/exemple/companie/auth/services/RefreshTokenService.java
+================================================================================
+
+package com.exemple.companie.auth.services;
+
+import com.exemple.companie.auth.entities.RefreshToken;
+import com.exemple.companie.auth.entities.User;
+import com.exemple.companie.auth.repositories.RefreshTokenRepository;
+import com.exemple.companie.auth.repositories.UserRepository;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.stereotype.Service;
+
+import java.time.Instant;
+import java.util.UUID;
+
+
+// @Service marchează clasa ca fiind un serviciu Spring.
+@Service
+public class RefreshTokenService {
+
+    // Repository pentru accesul la datele utilizatorilor.
+    private final UserRepository userRepository;
+
+    // Repository pentru accesul la datele refresh token-urilor.
+    private final RefreshTokenRepository refreshTokenRepository;
+
+    // Constructor pentru injectarea dependențelor.
+    public RefreshTokenService(UserRepository userRepository, RefreshTokenRepository refreshTokenRepository) {
+        this.userRepository = userRepository;
+        this.refreshTokenRepository = refreshTokenRepository;
+    }
+
+    // Creează un nou refresh token pentru un utilizator.
+    public RefreshToken createRefreshToken(String username) {
+        // Caută utilizatorul după email (care este folosit ca username).
+        User user = userRepository.findByEmail(username)
+                .orElseThrow(() -> new UsernameNotFoundException("User not found with email : " + username));
+
+        // Verifică dacă utilizatorul are deja un refresh token asociat.
+        RefreshToken refreshToken = user.getRefreshToken();
+
+        // Dacă nu există un refresh token, se creează unul nou.
+        if (refreshToken == null) {
+            // Setează durata de valabilitate a token-ului.
+            long refreshTokenValidity = 30 * 100000;
+            // Construiește un nou obiect RefreshToken.
+            refreshToken = RefreshToken.builder()
+                    .refreshToken(UUID.randomUUID().toString()) // Generează un token unic.
+                    .expirationTime(Instant.now().plusMillis(refreshTokenValidity)) // Setează timpul de expirare.
+                    .user(user) // Asociază token-ul cu utilizatorul.
+                    .build();
+
+            // Salvează noul token în baza de date.
+            refreshTokenRepository.save(refreshToken);
+        }
+
+        // Returnează token-ul (fie cel nou creat, fie cel existent).
+        return refreshToken;
+    }
+
+    // Verifică validitatea unui refresh token.
+    public RefreshToken verifyRefreshToken(String refreshToken) {
+        // Caută token-ul în baza de date după valoarea sa.
+        RefreshToken refToken = refreshTokenRepository.findByRefreshToken(refreshToken)
+                .orElseThrow(() -> new RuntimeException("Refresh token not found!"));
+
+        // Verifică dacă token-ul a expirat.
+        if (refToken.getExpirationTime().compareTo(Instant.now()) < 0) {
+            // Dacă a expirat, îl șterge din baza de date.
+            refreshTokenRepository.delete(refToken);
+            // Aruncă o excepție pentru a informa clientul.
+            throw new RuntimeException("Refresh Token expired");
+        }
+
+        // Dacă token-ul este valid, îl returnează.
+        return refToken;
+    }
+}
+
+================================================================================
+File: src/main/java/com/exemple/companie/auth/utils/AuthResponse.java
+================================================================================
+
+package com.exemple.companie.auth.utils;
+
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@Data
+@AllArgsConstructor
+@NoArgsConstructor
+@Builder
+public class AuthResponse {
+
+    private String accessToken;
+
+    private String refreshToken;
+
+    private String name;
+
+    private String email;
+
+}
+
+================================================================================
+File: src/main/java/com/exemple/companie/auth/utils/LoginRequest.java
+================================================================================
+
+package com.exemple.companie.auth.utils;
+
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+public class LoginRequest {
+    private String email;
+    private String password;
+}
+
+================================================================================
+File: src/main/java/com/exemple/companie/auth/utils/RefreshTokenRequest.java
+================================================================================
+
+package com.exemple.companie.auth.utils;
+
+import lombok.Data;
+
+@Data
+public class RefreshTokenRequest {
+    private String refreshToken;
+}
+
+================================================================================
+File: src/main/java/com/exemple/companie/auth/utils/RegisterRequest.java
+================================================================================
+
+package com.exemple.companie.auth.utils;
+
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@Data
+@AllArgsConstructor
+@NoArgsConstructor
+@Builder
+public class RegisterRequest {
+    private String name;
+    private String username;
+    private String email;
+    private String password;
+
+}

@@ -31,10 +31,12 @@ public class Car {
 
     private double pret;
 
+    private boolean isRented = false;
+
     @Column(name = "car_type" , nullable = false)
     private CarType carType;
 
-    public Car(Long id, String nrInmatriculare, String marca, String model, String culoare, int anFabricatie, String tipCombustibil, int putere, double pret ,  CarType carType) {
+    public Car(Long id, String nrInmatriculare, String marca, String model, String culoare, int anFabricatie, String tipCombustibil, int putere, double pret ,  CarType carType , boolean isRented) {
         this.id = id;
         this.nrInmatriculare = nrInmatriculare;
         this.marca = marca;
@@ -45,6 +47,7 @@ public class Car {
         this.putere = putere;
         this.pret = pret;
         this.carType = carType;
+        this.isRented = isRented;
     }
 
     public Car() {
@@ -128,5 +131,13 @@ public class Car {
 
     public void setCarType(CarType carType) {
         this.carType = carType;
+    }
+
+    public boolean isRented() {
+        return isRented;
+    }
+
+    public void setRented(boolean rented) {
+        isRented = rented;
     }
 }
