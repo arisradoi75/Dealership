@@ -1,8 +1,8 @@
-# Car Rental API 🚗
+# Car Rental API 
 
 A robust RESTful API built with **Spring Boot 3** for managing a car rental company. This application handles user authentication, vehicle management, and booking logic with dynamic pricing based on car types.
 
-## 📋 Features
+##  Features
 
 * **User Authentication**: Secure Registration, Login, and Token Refresh using **JWT (JSON Web Tokens)**.
 * **Role-Based Access Control**: Separate permissions for `ADMIN` (manage cars) and `USER` (book cars).
@@ -20,7 +20,7 @@ A robust RESTful API built with **Spring Boot 3** for managing a car rental comp
     * Prevents double-booking of already rented vehicles.
 * **Data Persistence**: MySQL integration using Spring Data JPA.
 
-## 🛠️ Tech Stack
+##  Tech Stack
 
 * **Java**: 17
 * **Framework**: Spring Boot 3.2.3
@@ -29,7 +29,7 @@ A robust RESTful API built with **Spring Boot 3** for managing a car rental comp
 * **ORM**: Hibernate / Spring Data JPA
 * **Tools**: Maven, Lombok
 
-## ⚙️ Configuration
+##  Configuration
 
 The application is configured via `src/main/resources/application.properties`.
 
@@ -43,7 +43,7 @@ Ensure you have MySQL running on port `3306`. The application will automatically
 
 > **Note**: For production environments, strictly avoid hardcoding credentials or JWT keys in the code. Use environment variables.
 
-## 🚀 Getting Started
+##  Getting Started
 
 ### Prerequisites
 * Java Development Kit (JDK) 17 or higher.
@@ -72,7 +72,7 @@ Ensure you have MySQL running on port `3306`. The application will automatically
     ```
     The server will start on `http://localhost:8080`.
 
-## 🔌 API Endpoints
+##  API Endpoints
 
 ### 1. Authentication (`/api/v1/auth`)
 
