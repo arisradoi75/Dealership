@@ -33,6 +33,7 @@ public class Car {
 
     private boolean isRented = false;
 
+    @Enumerated(EnumType.STRING)
     @Column(name = "car_type" , nullable = false)
     private CarType carType;
 

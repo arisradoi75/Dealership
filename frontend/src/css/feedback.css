@@ -1,0 +1,24 @@
+.alert {
+  padding: 10px 14px;
+  font-size: 0.9rem;
+  border: 1px solid;
+  border-radius: var(--radius-sm);
+}
+
+.alert-error {
+  color: #fecaca;
+  background: rgba(248, 113, 113, 0.1);
+  border-color: rgba(248, 113, 113, 0.35);
+}
+
+.alert-success {
+  color: #bbf7d0;
+  background: rgba(74, 222, 128, 0.1);
+  border-color: rgba(74, 222, 128, 0.35);
+}
+
+.empty {
+  padding: var(--space-6) 0;
+  text-align: center;
+  color: var(--text-muted);
+}

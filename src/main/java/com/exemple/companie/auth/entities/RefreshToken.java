@@ -27,6 +27,9 @@ public class RefreshToken {
     @OneToOne
     private User user;
 
-
-
+    // Înlocuiește un token expirat, păstrând același rând din baza de date.
+    public void renew(String newToken, Instant newExpirationTime) {
+        this.refreshToken = newToken;
+        this.expirationTime = newExpirationTime;
+    }
 }

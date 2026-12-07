@@ -1,0 +1,25 @@
+server:
+  port: ${SERVER_PORT:8082}
+
+spring:
+  application:
+    name: dealership
+  jpa:
+    properties:
+      hibernate:
+        default_batch_fetch_size: 50
+  profiles:
+    active: dev
+
+springdoc:
+  swagger-ui:
+    persist-authorization: true
+
+jwt:
+  secret: ${SECRET_KEY}
+  access-expiration-ms: 2500000      # ~40 de minute
+  refresh-expiration-ms: 604800000   # 7 zile
+
+app:
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5174}

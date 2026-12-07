@@ -1,53 +1,70 @@
 package com.exemple.companie.service;
 
+import com.exemple.companie.dto.AddCarRequest;
+import com.exemple.companie.dto.CarResponse;
+import com.exemple.companie.exception.ApiException;
 import com.exemple.companie.model.Car;
+import com.exemple.companie.repository.BookingRepository;
 import com.exemple.companie.repository.CarRepository;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Component;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Comparator;
 import java.util.List;
-import java.util.stream.Collectors;
-
-import static java.util.Locale.filter;
 
 @Service
 public class CarService {
 
-    private CarRepository carRepository;
+    private final CarRepository carRepository;
+    private final BookingRepository bookingRepository;
 
-    @Autowired
-    public CarService(CarRepository carRepository) {
+    public CarService(CarRepository carRepository, BookingRepository bookingRepository) {
         this.carRepository = carRepository;
+        this.bookingRepository = bookingRepository;
     }
 
-    public void addCar(Car car){
-        carRepository.save(car);
+    public CarResponse addCar(AddCarRequest request) {
+        if (carRepository.existsByNrInmatriculare(request.licensePlate())) {
+            throw new ApiException(HttpStatus.CONFLICT, "License plate is already used");
+        }
+        return CarResponse.from(carRepository.save(request.toCar()));
     }
 
-    public void deleteCarById(Long id){
-        carRepository.deleteById(id);
-    }
-    public List<Car> getCars(){
-        return carRepository.findAll();
+    @Transactional
+    public void deleteCarById(Long id) {
+        Car car = carRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Car not found"));
+        // Păstrăm istoricul: o mașină cu rezervări nu se șterge.
+        if (bookingRepository.existsByCarId(id)) {
+            throw new ApiException(HttpStatus.CONFLICT, "Car has bookings and cannot be deleted");
+        }
+        carRepository.delete(car);
     }
 
-    public List<Car> getCarFromBrand(String marca){
-        return carRepository.findAll().stream()
+    public List<CarResponse> getCars() {
+        return toResponses(carRepository.findAll());
+    }
+
+    public List<CarResponse> getCarFromBrand(String marca) {
+        return toResponses(carRepository.findAll().stream()
                 .filter(car -> marca.equals(car.getMarca()))
-                .collect(Collectors.toList());
+                .toList());
     }
 
-    public List<Car> getCarByPriceAsc(){
-        return carRepository.findAll().stream()
-                .sorted((c1,c2) -> Double.compare(c1.getPret(),c2.getPret()))
-                .collect(Collectors.toList());
+    public List<CarResponse> getCarByPriceAsc() {
+        return toResponses(carRepository.findAll().stream()
+                .sorted(Comparator.comparingDouble(Car::getPret))
+                .toList());
     }
 
-    public List<Car>getCarByPriceDesc(){
-        return carRepository.findAll().stream()
-                .sorted((c1,c2) -> Double.compare(c2.getPret(),c1.getPret()))
-                .collect(Collectors.toList());
+    public List<CarResponse> getCarByPriceDesc() {
+        return toResponses(carRepository.findAll().stream()
+                .sorted(Comparator.comparingDouble(Car::getPret).reversed())
+                .toList());
     }
 
+    private List<CarResponse> toResponses(List<Car> cars) {
+        return cars.stream().map(CarResponse::from).toList();
+    }
 }

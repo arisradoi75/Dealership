@@ -9,6 +9,7 @@ import com.exemple.companie.auth.utils.AuthResponse;
 import com.exemple.companie.auth.utils.LoginRequest;
 import com.exemple.companie.auth.utils.RefreshTokenRequest;
 import com.exemple.companie.auth.utils.RegisterRequest;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -38,7 +39,7 @@ public class AuthController {
     // Endpoint pentru înregistrarea unui utilizator nou.
     // @PostMapping mapează cererile HTTP POST la această metodă.
     @PostMapping("/register")
-    public ResponseEntity<AuthResponse> register(@RequestBody RegisterRequest registerRequest) {
+    public ResponseEntity<AuthResponse> register(@Valid @RequestBody RegisterRequest registerRequest) {
         // Apelează serviciul de autentificare pentru a înregistra utilizatorul și returnează răspunsul (inclusiv token-uri) într-un ResponseEntity cu status 200 OK.
         return ResponseEntity.ok(authService.register(registerRequest));
     }
@@ -66,6 +67,8 @@ public class AuthController {
         return ResponseEntity.ok(AuthResponse.builder()
                 .accessToken(accesToken)
                 .refreshToken(refresgToken.getRefreshToken())
+                .name(user.getName())
+                .email(user.getEmail())
                 .build());
     }
 

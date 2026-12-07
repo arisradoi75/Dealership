@@ -1,108 +1,92 @@
-# Car Rental API 
+# Car Rental API
 
-A robust RESTful API built with **Spring Boot 3** for managing a car rental company. This application handles user authentication, vehicle management, and booking logic with dynamic pricing based on car types.
+API REST în **Spring Boot 3** pentru o firmă de închirieri auto, cu frontend în **React**.
 
-##  Features
+## Funcționalități
 
-* **User Authentication**: Secure Registration, Login, and Token Refresh using **JWT (JSON Web Tokens)**.
-* **Role-Based Access Control**: Separate permissions for `ADMIN` (manage cars) and `USER` (book cars).
-* **Car Management**:
-    * Add and remove cars (Admin only).
-    * View all cars.
-    * Filter cars by brand (Make).
-    * Sort cars by price (Ascending/Descending).
-* **Booking System**:
-    * Rent available cars.
-    * Automatic price calculation based on rental duration.
-    * **Dynamic Pricing**: 
-        * Electric cars: 10% discount.
-        * Fuel cars: 50% surcharge.
-    * Prevents double-booking of already rented vehicles.
-* **Data Persistence**: MySQL integration using Spring Data JPA.
+* Înregistrare, login și refresh cu **JWT**.
+* Roluri: `ADMIN` (adaugă și șterge mașini) și `USER` (închiriază).
+* Listare mașini, filtrare după marcă, sortare după preț.
+* Închiriere, returnare și istoricul rezervărilor proprii.
+* Preț: zile × preț pe zi, cu 10% reducere la electrice și 50% adaos la cele pe combustibil.
 
-##  Tech Stack
+## Tehnologii
 
-* **Java**: 17
-* **Framework**: Spring Boot 3.2.3
-* **Database**: MySQL
-* **Security**: Spring Security, JJWT (0.11.5), BCrypt
-* **ORM**: Hibernate / Spring Data JPA
-* **Tools**: Maven, Lombok
+Java 17+, Spring Boot 3.2.3, Spring Security, JJWT 0.11.5, PostgreSQL 17, React + Vite.
 
-##  Configuration
+## Porturi
 
-The application is configured via `src/main/resources/application.properties`.
+| Serviciu | Port |
+| :--- | :--- |
+| API | 8082 |
+| PostgreSQL | 5433 |
+| Frontend | 5174 |
 
-### Database Setup
-Ensure you have MySQL running on port `3306`. The application will automatically create the database `db_cars` if it does not exist.
+## Rulare
 
-**Default Credentials (as per code):**
-* **Database**: `db_cars`
-* **Username**: `root`
-* **Password**: `Root1234`
+Fișierul `.env` trebuie să conțină `SECRET_KEY` (vezi `.env.example`).
 
-> **Note**: For production environments, strictly avoid hardcoding credentials or JWT keys in the code. Use environment variables.
+**Totul în containere (baza de date + API):**
 
-##  Getting Started
+```bash
+podman compose up -d --build      # sau: docker compose up -d --build
+```
 
-### Prerequisites
-* Java Development Kit (JDK) 17 or higher.
-* Maven.
-* MySQL Server.
+**Pentru dezvoltare (API din IDE):**
 
-### Installation
+```bash
+podman compose up -d db
+SECRET_KEY=$(grep SECRET_KEY .env | cut -d= -f2-) ./mvnw spring-boot:run
+```
 
-1.  **Clone the repository:**
-    ```bash
-    git clone [https://github.com/your-username/car-rental-api.git](https://github.com/your-username/car-rental-api.git)
-    cd car-rental-api
-    ```
+**Frontend:**
 
-2.  **Update Database Credentials:**
-    Open `src/main/resources/application.properties` and update `spring.datasource.username` and `spring.datasource.password` if your local MySQL setup differs.
+```bash
+cd frontend
+npm install
+npm run dev
+```
 
-3.  **Build the project:**
-    ```bash
-    mvn clean install
-    ```
+**Teste** (folosesc H2 în memorie, nu au nevoie de container):
 
-4.  **Run the application:**
-    ```bash
-    mvn spring-boot:run
-    ```
-    The server will start on `http://localhost:8080`.
+```bash
+./mvnw test
+```
 
-##  API Endpoints
+Profilul `dev` creează contul de administrator `admin@admin.com` / `admin123`
+(se schimbă cu `ADMIN_EMAIL` și `ADMIN_PASSWORD`). Nu folosi profilul `dev` în producție.
 
-### 1. Authentication (`/api/v1/auth`)
+## Endpoint-uri
 
-| Method | Endpoint    | Description | Body |
+Toate, în afară de `/api/v1/auth/**`, cer header-ul `Authorization: Bearer <token>`.
+Erorile au forma `{ "status": 409, "detail": "..." }`.
+
+| Metodă | Endpoint | Descriere | Acces |
 | :--- | :--- | :--- | :--- |
-| `POST` | `/register` | Register a new user | `{ "name": "...", "username": "...", "email": "...", "password": "..." }` |
-| `POST` | `/login`    | Login and receive Access/Refresh Tokens | `{ "email": "...", "password": "..." }` |
-| `POST` | `/refresh`  | Get a new Access Token | `{ "refreshToken": "..." }` |
+| `POST` | `/api/v1/auth/register` | `{ name, username, email, password }` | public |
+| `POST` | `/api/v1/auth/login` | `{ email, password }` | public |
+| `POST` | `/api/v1/auth/refresh` | `{ refreshToken }` | public |
+| `GET` | `/api/cars/all` | toate mașinile | autentificat |
+| `GET` | `/api/cars/brand/{marca}` | filtrare după marcă | autentificat |
+| `GET` | `/api/cars/priceAsc`, `/priceDesc` | sortare după preț | autentificat |
+| `POST` | `/api/cars/add` | adaugă o mașină | ADMIN |
+| `DELETE` | `/api/cars/delete/{id}` | șterge o mașină fără rezervări | ADMIN |
+| `POST` | `/api/bookings/rent` | `{ carId, startDate, endDate }` | autentificat |
+| `GET` | `/api/bookings/my` | rezervările mele | autentificat |
+| `POST` | `/api/bookings/{id}/return` | returnează mașina | proprietarul rezervării |
 
-### 2. Cars (`/api/cars`)
+Exemplu de mașină:
 
-| Method | Endpoint | Description | Access |
-| :--- | :--- | :--- | :--- |
-| `GET` | `/all` | List all cars | Public/Auth |
-| `POST` | `/add` | Add a new car | **ADMIN Only** |
-| `DELETE` | `/delete/{id}` | Remove a car by ID | **ADMIN Only** |
-| `GET` | `/brand/{marca}` | Filter cars by brand | Public/Auth |
-| `GET` | `/priceAsc` | Get cars sorted by price (Low -> High) | Public/Auth |
-| `GET` | `/priceDesc` | Get cars sorted by price (High -> Low) | Public/Auth |
-
-**Car Object Example:**
 ```json
 {
-  "nrInmatriculare": "TM-20-ABC",
-  "marca": "Tesla",
+  "licensePlate": "TM-20-ABC",
+  "brand": "Tesla",
   "model": "Model 3",
-  "culoare": "White",
-  "anFabricatie": 2022,
-  "tipCombustibil": "Electric",
-  "putere": 280,
-  "pret": 100.0,
+  "color": "White",
+  "manufactureYear": 2022,
+  "fuelType": "Electric",
+  "horsepower": 280,
+  "dailyPrice": 100.0,
   "carType": "ELECTRIC"
 }
+```

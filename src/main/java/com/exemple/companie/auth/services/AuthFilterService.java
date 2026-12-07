@@ -1,5 +1,6 @@
 package com.exemple.companie.auth.services;
 
+import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -9,6 +10,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Service;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -54,31 +56,36 @@ public class AuthFilterService extends OncePerRequestFilter {
             // Extrage token-ul JWT din header (elimină prefixul "Bearer ").
             jwt = authHeader.substring(7);
 
-            // Extrage username-ul din token.
-            username = jwtService.extractUsername(jwt);
+            try {
+                // Extrage username-ul din token.
+                username = jwtService.extractUsername(jwt);
 
-            // Dacă username-ul există și utilizatorul nu este deja autentificat în contextul de securitate.
-            if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-                // Încarcă detaliile utilizatorului din baza de date.
-                UserDetails userDetails = userDetailsService.loadUserByUsername(username);
-                
-                // Verifică dacă token-ul este valid pentru utilizatorul respectiv.
-                if(jwtService.isTokenValid(jwt, userDetails)) {
-                    // Creează un obiect de autentificare.
-                    UsernamePasswordAuthenticationToken authenticationToken = new UsernamePasswordAuthenticationToken(
-                            userDetails,
-                            null,
-                            userDetails.getAuthorities()
-                    );
+                // Dacă username-ul există și utilizatorul nu este deja autentificat în contextul de securitate.
+                if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
+                    // Încarcă detaliile utilizatorului din baza de date.
+                    UserDetails userDetails = userDetailsService.loadUserByUsername(username);
 
-                    // Setează detaliile autentificării (ex: adresa IP).
-                    authenticationToken.setDetails(
-                            new WebAuthenticationDetailsSource().buildDetails(request)
-                    );
+                    // Verifică dacă token-ul este valid pentru utilizatorul respectiv.
+                    if(jwtService.isTokenValid(jwt, userDetails)) {
+                        // Creează un obiect de autentificare.
+                        UsernamePasswordAuthenticationToken authenticationToken = new UsernamePasswordAuthenticationToken(
+                                userDetails,
+                                null,
+                                userDetails.getAuthorities()
+                        );
 
-                    // Setează autentificarea în contextul de securitate Spring.
-                    SecurityContextHolder.getContext().setAuthentication(authenticationToken);
+                        // Setează detaliile autentificării (ex: adresa IP).
+                        authenticationToken.setDetails(
+                                new WebAuthenticationDetailsSource().buildDetails(request)
+                        );
+
+                        // Setează autentificarea în contextul de securitate Spring.
+                        SecurityContextHolder.getContext().setAuthentication(authenticationToken);
+                    }
                 }
+            } catch (JwtException | IllegalArgumentException | UsernameNotFoundException e) {
+                // Token invalid sau expirat: cererea rămâne neautentificată și primește 401.
+                SecurityContextHolder.clearContext();
             }
 
             // Continuă cu următorul filtru din lanț.

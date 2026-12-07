@@ -5,6 +5,7 @@ import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 
@@ -17,8 +18,15 @@ import java.util.function.Function;
 // @Service marchează clasa ca fiind un serviciu Spring.
 @Service
 public class JwtService {
-    // Cheia secretă folosită pentru semnarea token-urilor JWT. Ar trebui să fie păstrată în siguranță (ex: variabile de mediu).
-    private static final String SECRET_KEY = "BF7FD11ACE545745B7BA1AF98B6F156D127BC7BB544BAB6A4FD74E4FC7";
+    // Cheia secretă (Base64) pentru semnarea token-urilor; vine din variabila de mediu SECRET_KEY.
+    private final String secretKey;
+    private final long accessExpirationMs;
+
+    public JwtService(@Value("${jwt.secret}") String secretKey,
+                      @Value("${jwt.access-expiration-ms}") long accessExpirationMs) {
+        this.secretKey = secretKey;
+        this.accessExpirationMs = accessExpirationMs;
+    }
 
     // Extrage username-ul (subiectul) din token-ul JWT.
     public String extractUsername(String token) {
@@ -43,7 +51,7 @@ public class JwtService {
 
     // Decodifică cheia secretă din format Base64 și returnează un obiect Key.
     private Key getSignInKey() {
-        byte[] keyBytes = Decoders.BASE64.decode(SECRET_KEY);
+        byte[] keyBytes = Decoders.BASE64.decode(secretKey);
         return Keys.hmacShaKeyFor(keyBytes);
     }
 
@@ -65,7 +73,7 @@ public class JwtService {
                 .setClaims(extraClaims) // Setează claim-urile.
                 .setSubject(userDetails.getUsername()) // Setează subiectul (username-ul).
                 .setIssuedAt(new Date(System.currentTimeMillis())) // Setează data emiterii.
-                .setExpiration(new Date(System.currentTimeMillis() + 25 * 100000)) // Setează data expirării.
+                .setExpiration(new Date(System.currentTimeMillis() + accessExpirationMs)) // Setează data expirării.
                 .signWith(getSignInKey(), SignatureAlgorithm.HS256) // Semnează token-ul cu cheia secretă și algoritmul HS256.
                 .compact(); // Construiește token-ul string.
     }
