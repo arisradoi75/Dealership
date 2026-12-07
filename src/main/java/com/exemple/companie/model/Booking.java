@@ -1,7 +1,6 @@
 package com.exemple.companie.model;
 
 import com.exemple.companie.auth.entities.User;
-import com.exemple.companie.repository.CarRepository;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -12,7 +11,7 @@ import java.time.LocalDate;
 @AllArgsConstructor
 @Data
 @Builder
-@Table(name = "bookins")
+@Table(name = "bookings")
 public class Booking {
 
     @Id
@@ -33,7 +32,9 @@ public class Booking {
 
     private double totalPrice;
 
-    private String status;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private BookingStatus status;
 
 
 

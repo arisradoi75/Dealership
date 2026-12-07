@@ -1,16 +1,17 @@
 package com.exemple.companie.controller;
 
 import com.exemple.companie.dto.BookingDTO;
-import com.exemple.companie.model.Booking;
-import com.exemple.companie.repository.BookingRepository;
+import com.exemple.companie.dto.BookingResponse;
+import com.exemple.companie.dto.MyBookingResponse;
 import com.exemple.companie.service.BookingService;
-import org.springframework.http.ResponseEntity;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 
 import java.security.Principal;
+import java.util.List;
 
 @RestController
-@RequestMapping("api/bookings")
+@RequestMapping("/api/bookings")
 public class BookingController {
 
     private final BookingService bookingService;
@@ -20,11 +21,17 @@ public class BookingController {
     }
 
     @PostMapping("/rent")
-    public ResponseEntity<Booking> rentCar(@RequestBody BookingDTO bookingDTO , Principal principal) {
-        String username = principal.getName();
-
-        Booking booking = bookingService.createBooking(bookingDTO , username);
-        return ResponseEntity.ok(booking);
+    public BookingResponse rentCar(@Valid @RequestBody BookingDTO bookingDTO, Principal principal) {
+        return bookingService.createBooking(bookingDTO, principal.getName());
     }
 
+    @PostMapping("/{id}/return")
+    public BookingResponse returnCar(@PathVariable Long id, Principal principal) {
+        return bookingService.returnCar(id, principal.getName());
+    }
+
+    @GetMapping("/my")
+    public List<MyBookingResponse> getMyBookings(Principal principal) {
+        return bookingService.getBookings(principal.getName());
+    }
 }

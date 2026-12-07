@@ -1,11 +1,11 @@
 package com.exemple.companie.controller;
 
-import com.exemple.companie.model.Car;
-import com.exemple.companie.repository.CarRepository;
+import com.exemple.companie.dto.AddCarRequest;
+import com.exemple.companie.dto.CarResponse;
 import com.exemple.companie.service.CarService;
-import org.springframework.beans.factory.annotation.Autowired;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -15,39 +15,41 @@ import java.util.List;
 public class CarController {
 
     private final CarService carService;
-    @Autowired
+
     public CarController(CarService carService) {
         this.carService = carService;
     }
 
     @GetMapping("/all")
-    public List<Car> getAllCars(){
+    public List<CarResponse> getAllCars() {
         return carService.getCars();
     }
 
-    @PreAuthorize(("hasAuthority('ADMIN')"))
+    @PreAuthorize("hasAuthority('ADMIN')")
     @PostMapping("/add")
-    public void addCar(@RequestBody Car car){
-        carService.addCar(car);
+    public CarResponse addCar(@Valid @RequestBody AddCarRequest request) {
+        return carService.addCar(request);
     }
+
+    @PreAuthorize("hasAuthority('ADMIN')")
     @DeleteMapping("/delete/{id}")
-    public void deleteCarById(@PathVariable Long id){
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteCarById(@PathVariable Long id) {
         carService.deleteCarById(id);
     }
 
     @GetMapping("/brand/{marca}")
-    public List<Car> getCarFromBrand(@PathVariable String marca){
+    public List<CarResponse> getCarFromBrand(@PathVariable String marca) {
         return carService.getCarFromBrand(marca);
     }
 
     @GetMapping("/priceAsc")
-    public List<Car> getCarByPriceAsc(){
+    public List<CarResponse> getCarByPriceAsc() {
         return carService.getCarByPriceAsc();
     }
 
     @GetMapping("/priceDesc")
-    public List<Car> getCarByPriceDesc(){
+    public List<CarResponse> getCarByPriceDesc() {
         return carService.getCarByPriceDesc();
     }
-
 }

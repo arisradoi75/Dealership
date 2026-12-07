@@ -6,7 +6,9 @@ import com.exemple.companie.auth.repositories.UserRepository;
 import com.exemple.companie.auth.utils.AuthResponse;
 import com.exemple.companie.auth.utils.LoginRequest;
 import com.exemple.companie.auth.utils.RegisterRequest;
+import com.exemple.companie.exception.ApiException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -33,6 +35,13 @@ public class AuthService {
 
     // Metoda pentru înregistrarea unui utilizator nou.
     public AuthResponse register(RegisterRequest registerRequest) {
+        if (userRepository.existsByEmail(registerRequest.getEmail())) {
+            throw new ApiException(HttpStatus.CONFLICT, "Email is already used");
+        }
+        if (userRepository.existsByUsername(registerRequest.getUsername())) {
+            throw new ApiException(HttpStatus.CONFLICT, "Username is already used");
+        }
+
         // Construiește un obiect User folosind datele din cererea de înregistrare.
         var user = User.builder()
                 .name(registerRequest.getName()) // Setează numele.
