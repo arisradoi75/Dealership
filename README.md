@@ -12,15 +12,15 @@ API REST în **Spring Boot 3** pentru o firmă de închirieri auto, cu frontend 
 
 ## Tehnologii
 
-Java 17+, Spring Boot 3.2.3, Spring Security, JJWT 0.11.5, PostgreSQL 17, React + Vite.
+Java 21, Spring Boot 3.2.3, Spring Security, JJWT 0.11.5, PostgreSQL 17, Angular.
 
 ## Porturi
 
 | Serviciu | Port |
 | :--- | :--- |
-| API | 8082 |
-| PostgreSQL | 5433 |
-| Frontend | 5174 |
+| API | 8080 |
+| PostgreSQL | 5434 |
+| Frontend (Angular) | 4200 |
 
 ## Rulare
 
