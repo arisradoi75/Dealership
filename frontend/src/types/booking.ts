@@ -3,7 +3,8 @@ export type BookingStatus = "ACTIVE" | "CANCELLED" | "COMPLETED";
 export type Booking = {
   id: number;
   renterId: number;
-  carId: number;
+  carId: number | null;
+  motorcycleId?: number | null;
   startDate: string;
   endDate: string;
   totalPrice: number;
@@ -18,7 +19,8 @@ export type RentCarRequest = {
 
 export type MyBooking = {
   bookingId: number;
-  carId: number;
+  carId: number | null;
+  motorcycleId?: number | null;
   licensePlate: string;
   brand: string;
   model: string;
@@ -26,4 +28,10 @@ export type MyBooking = {
   endDate: string;
   totalPrice: number;
   status: BookingStatus;
+};
+
+export type RentMotorcycleRequest = {
+  motorcycleId: number;
+  startDate: string;
+  endDate: string;
 };
