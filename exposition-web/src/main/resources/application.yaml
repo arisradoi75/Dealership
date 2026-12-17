@@ -6,7 +6,7 @@ spring:
     name: dealership
   jpa:
     # Entitățile din domain nu au adnotări JPA: mapările stau în fișiere XML, în modulul infrastructure.
-    mapping-resources: META-INF/orm/car.orm.xml,META-INF/orm/booking.orm.xml,META-INF/orm/user.orm.xml
+    mapping-resources: META-INF/orm/car.orm.xml,META-INF/orm/booking.orm.xml,META-INF/orm/user.orm.xml,META-INF/orm/motorcycle.orm.xml
     hibernate:
       # Tabelele le creează Flyway (modulul data-migration); Hibernate doar verifică dacă se potrivesc.
       ddl-auto: validate

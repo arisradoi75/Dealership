@@ -1,13 +1,15 @@
-import { rentCar } from "../api/bookingApi";
+import { rentCar, rentMotorcycle } from "../api/bookingApi";
 import { useAuth } from "../context/useAuth";
 import { useState, type FormEvent } from "react";
 import { ApiRequestError } from "../api/client";
 
-type RentFormProps = {
-  carId: number;
-};
+// Același formular pentru ambele: primește ori carId, ori motorcycleId.
+type RentFormProps =
+  | { carId: number; motorcycleId?: never }
+  | { motorcycleId: number; carId?: never };
 
-export function RentForm({ carId }: RentFormProps) {
+export function RentForm({ carId, motorcycleId }: RentFormProps) {
+  const vehicle = carId !== undefined ? "car" : "motorcycle";
   const { auth } = useAuth();
   const token = auth?.accessToken;
 
@@ -25,13 +27,17 @@ export function RentForm({ carId }: RentFormProps) {
     setError(null);
     setSuccess(null);
     try {
-      await rentCar({ carId, startDate, endDate }, token);
-      setSuccess("You rented the car");
+      if (carId !== undefined) {
+        await rentCar({ carId, startDate, endDate }, token);
+      } else {
+        await rentMotorcycle({ motorcycleId, startDate, endDate }, token);
+      }
+      setSuccess(`You rented the ${vehicle}`);
     } catch (err) {
       setError(
         err instanceof ApiRequestError
           ? err.message
-          : "Could not rent this car , ioane!",
+          : `Could not rent this ${vehicle} , ioane!`,
       );
       setStartDate("");
       setEndDate("");
@@ -42,7 +48,7 @@ export function RentForm({ carId }: RentFormProps) {
 
   return (
     <form className="rent-form" onSubmit={handleRent}>
-      <h4>Rent a car:</h4>
+      <h4>Rent a {vehicle}:</h4>
 
       <div className="rent-fields">
         <label>

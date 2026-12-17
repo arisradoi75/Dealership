@@ -2,7 +2,7 @@ package com.exemple.companie.batch;
 
 import com.exemple.companie.domain.booking.Booking;
 import com.exemple.companie.domain.booking.BookingRepository;
-import com.exemple.companie.event.BookingOverdueEvent;
+import com.exemple.companie.event.booking.BookingOverdueEvent;
 import com.exemple.companie.event.DomainEventPublisher;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

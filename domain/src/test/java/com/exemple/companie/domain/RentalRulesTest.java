@@ -2,7 +2,6 @@ package com.exemple.companie.domain;
 
 import com.exemple.companie.domain.booking.Booking;
 import com.exemple.companie.domain.booking.BookingStatus;
-import com.exemple.companie.domain.booking.CarRentalService;
 import com.exemple.companie.domain.booking.RentalPeriod;
 import com.exemple.companie.domain.car.Car;
 import com.exemple.companie.domain.car.CarType;
@@ -17,7 +16,6 @@ import static org.junit.jupiter.api.Assertions.*;
 // Fără Spring, fără bază de date: regulile de business se testează direct, în milisecunde.
 class RentalRulesTest {
 
-    private final CarRentalService rental = new CarRentalService();
     private final LocalDate today = LocalDate.of(2030, 1, 10);
 
     @Test
@@ -38,7 +36,7 @@ class RentalRulesTest {
     void rentingMarksCarAsRentedAndOpensActiveBooking() {
         Car car = car(CarType.ELECTRIC);
 
-        Booking booking = rental.rent(7, car, new RentalPeriod(today, today.plusDays(2)));
+        Booking booking = Booking.open(7, car, new RentalPeriod(today, today.plusDays(2)));
 
         assertTrue(car.isRented());
         assertEquals(BookingStatus.ACTIVE, booking.getStatus());
@@ -49,18 +47,18 @@ class RentalRulesTest {
     @Test
     void carCannotBeRentedTwice() {
         Car car = car(CarType.ELECTRIC);
-        rental.rent(1, car, new RentalPeriod(today, today.plusDays(1)));
+        Booking.open(1, car, new RentalPeriod(today, today.plusDays(1)));
 
         assertThrows(ConflictException.class,
-                () -> rental.rent(2, car, new RentalPeriod(today, today.plusDays(1))));
+                () -> Booking.open(2, car, new RentalPeriod(today, today.plusDays(1))));
     }
 
     @Test
     void givingBackFreesTheCarAndCompletesTheBooking() {
         Car car = car(CarType.FUEL);
-        Booking booking = rental.rent(1, car, new RentalPeriod(today, today.plusDays(1)));
+        Booking booking = Booking.open(1, car, new RentalPeriod(today, today.plusDays(1)));
 
-        rental.giveBack(booking, car);
+        booking.complete();
 
         assertFalse(car.isRented());
         assertEquals(BookingStatus.COMPLETED, booking.getStatus());
@@ -69,10 +67,10 @@ class RentalRulesTest {
     @Test
     void bookingCanBeCompletedOnlyOnce() {
         Car car = car(CarType.FUEL);
-        Booking booking = rental.rent(1, car, new RentalPeriod(today, today.plusDays(1)));
-        rental.giveBack(booking, car);
+        Booking booking = Booking.open(1, car, new RentalPeriod(today, today.plusDays(1)));
+        booking.complete();
 
-        assertThrows(ConflictException.class, () -> rental.giveBack(booking, car));
+        assertThrows(ConflictException.class, booking::complete);
     }
 
     @Test

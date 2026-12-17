@@ -57,6 +57,8 @@ public class SecurityConfiguration {
                         .requestMatchers("/file/**").permitAll()
                         // Altfel erorile aplicației ar ajunge la client ca 401/403.
                         .requestMatchers("/error").permitAll()
+                        // Swagger UI și specificația OpenAPI.
+                        .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
                         // Orice altă cerere necesită autentificare.
                         .anyRequest().authenticated())
                 

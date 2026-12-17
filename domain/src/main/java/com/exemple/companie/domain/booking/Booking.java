@@ -1,31 +1,45 @@
 package com.exemple.companie.domain.booking;
 
 import com.exemple.companie.domain.DDD;
+import com.exemple.companie.domain.car.Car;
 import com.exemple.companie.domain.exception.ConflictException;
+import com.exemple.companie.domain.motorcycle.Motorcycle;
 
 import java.time.LocalDate;
 
-// AGGREGATE ROOT. Ține doar ID-urile mașinii și ale clientului, nu obiectele întregi:
-// agregatele se referă între ele prin id.
+// AGGREGATE ROOT. Ține vehiculul rezervat (mașină SAU motocicletă), iar clientul doar prin id.
 @DDD.Aggregate
 public class Booking {
 
     private Long id;
     private Integer renterId;
-    private Long carId;
+    private Car car;
+    private Motorcycle motorcycle;
     private LocalDate startDate;
     private LocalDate endDate;
     private double totalPrice;
     private BookingStatus status;
 
-    // Cerut de Hibernate. Codul nostru nu-l folosește.
     protected Booking() {
     }
 
-    public static Booking open(Integer renterId, Long carId, RentalPeriod period, double totalPrice) {
+    public static Booking open(Integer renterId, Car car, RentalPeriod period) {
+        car.rent(); // aruncă eroare dacă mașina e deja închiriată
+        Booking booking = newActive(renterId, period, car.priceFor(period));
+        booking.car = car;
+        return booking;
+    }
+
+    public static Booking open(Integer renterId, Motorcycle motorcycle, RentalPeriod period) {
+        motorcycle.rent();
+        Booking booking = newActive(renterId, period, motorcycle.priceFor(period));
+        booking.motorcycle = motorcycle;
+        return booking;
+    }
+
+    private static Booking newActive(Integer renterId, RentalPeriod period, double totalPrice) {
         Booking booking = new Booking();
         booking.renterId = renterId;
-        booking.carId = carId;
         booking.startDate = period.start();
         booking.endDate = period.end();
         booking.totalPrice = totalPrice;
@@ -33,12 +47,17 @@ public class Booking {
         return booking;
     }
 
-    // Rezervarea își schimbă singură starea, și își apără regula: o rezervare se încheie o singură dată.
+    // Încheie rezervarea și eliberează vehiculul. O rezervare se încheie o singură dată.
     public void complete() {
         if (status != BookingStatus.ACTIVE) {
             throw new ConflictException("Booking is not active");
         }
         status = BookingStatus.COMPLETED;
+        if (car != null) {
+            car.giveBack();
+        } else {
+            motorcycle.giveBack();
+        }
     }
 
     public boolean isOwnedBy(Integer userId) {
@@ -53,8 +72,22 @@ public class Booking {
         return renterId;
     }
 
+    public Car getCar() {
+        return car;
+    }
+
+    // null dacă rezervarea e pentru o motocicletă
     public Long getCarId() {
-        return carId;
+        return car == null ? null : car.getId();
+    }
+
+    public Motorcycle getMotorcycle() {
+        return motorcycle;
+    }
+
+    // null dacă rezervarea e pentru o mașină
+    public Long getMotorcycleId() {
+        return motorcycle == null ? null : motorcycle.getId();
     }
 
     public LocalDate getStartDate() {

@@ -25,7 +25,7 @@ export function BookingsPage() {
 
   async function handleReturn(id: number) {
     if (!token) return;
-    if (!window.confirm("Return this car?")) return;
+    if (!window.confirm("Return this vehicle?")) return;
 
     try {
       await returnBooking(id, token);
@@ -41,7 +41,7 @@ export function BookingsPage() {
       setError(
         err instanceof ApiRequestError
           ? err.message
-          : "Could not return the car.",
+          : "Could not return the vehicle.",
       );
     }
   }

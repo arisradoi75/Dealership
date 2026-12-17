@@ -18,6 +18,8 @@ public interface BookingRepository {
 
     boolean existsByCarId(Long carId);
 
+    boolean existsByMotorcycleId(Long motorcycleId);
+
     // Rezervări încă active al căror termen a trecut (le folosește jobul de noapte).
     List<Booking> findActiveEndedBefore(LocalDate date);
 }

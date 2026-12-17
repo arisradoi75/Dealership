@@ -28,13 +28,6 @@ public final class DDD {
     public @interface ValueObject {
     }
 
-    // Regulă de business care atinge mai multe agregate. Spring o găsește singur după această etichetă.
-    @Documented
-    @Retention(RetentionPolicy.RUNTIME)
-    @Target(ElementType.TYPE)
-    public @interface DomainService {
-    }
-
     // Port: ce are nevoie domeniul de la persistență, fără să știe cum se face.
     @Documented
     @Retention(RetentionPolicy.RUNTIME)
