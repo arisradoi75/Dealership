@@ -5,6 +5,8 @@ import { Route, Routes, Navigate, Link } from "react-router";
 import { CarPage } from "./pages/CarPage";
 import { AdminPage } from "./pages/AdminPage";
 import { BookingsPage } from "./pages/BookingsPage";
+import { MotorcyclePage } from "./pages/MotorcyclePage";
+import { AdminMotorcyclePage } from "./pages/AdminMotorcyclePage";
 
 function App() {
   const { auth, isAuthenticated, isAdmin, logout } = useAuth();
@@ -24,6 +26,14 @@ function App() {
                       Add car
                     </Link>
                   )}
+                  {isAdmin && (
+                    <Link to="/admin/motorcycles" className="btn btn-primary">
+                      Add motorcycle
+                    </Link>
+                  )}
+                  <Link to="/motorcycles" className="btn">
+                    Motorcycles
+                  </Link>
                   <Link to="/bookings" className="btn">
                     My bookings
                   </Link>
@@ -42,6 +52,18 @@ function App() {
         path="/bookings"
         element={
           isAuthenticated ? <BookingsPage /> : <Navigate to="/login" replace />
+        }
+      />
+      <Route
+        path="/motorcycles"
+        element={
+          isAuthenticated ? <MotorcyclePage /> : <Navigate to="/login" replace />
+        }
+      />
+      <Route
+        path="/admin/motorcycles"
+        element={
+          isAdmin ? <AdminMotorcyclePage /> : <Navigate to="/" replace />
         }
       />
       <Route
