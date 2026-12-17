@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<entity-mappings xmlns="https://jakarta.ee/xml/ns/persistence/orm"
+                 xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                 xsi:schemaLocation="https://jakarta.ee/xml/ns/persistence/orm https://jakarta.ee/xml/ns/persistence/orm/orm_3_0.xsd"
+                 version="3.0">
+    <package>com.exemple.companie.domain.user</package>
+
+    <entity class="User" access="FIELD">
+        <table name="users"/>
+        <attributes>
+            <id name="id">
+                <column name="user_id"/>
+                <generated-value strategy="IDENTITY"/>
+            </id>
+            <basic name="name"/>
+            <basic name="username"><column unique="true"/></basic>
+            <basic name="email"><column unique="true"/></basic>
+            <basic name="passwordHash"><column name="password"/></basic>
+            <basic name="type"><enumerated>STRING</enumerated></basic>
+        </attributes>
+    </entity>
+
+    <entity class="RefreshToken" access="FIELD">
+        <table name="refresh_token"/>
+        <attributes>
+            <id name="id">
+                <column name="token_id"/>
+                <generated-value strategy="IDENTITY"/>
+            </id>
+            <basic name="token"><column name="refresh_token" nullable="false" length="500"/></basic>
+            <basic name="expirationTime"><column name="expiration_time" nullable="false"/></basic>
+            <basic name="userId"><column name="user_user_id" unique="true"/></basic>
+        </attributes>
+    </entity>
+</entity-mappings>

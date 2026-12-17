@@ -14,6 +14,27 @@ API REST în **Spring Boot 3** pentru o firmă de închirieri auto, cu frontend 
 
 Java 21, Spring Boot 3.2.3, Spring Security, JJWT 0.11.5, PostgreSQL 17, Angular.
 
+## Arhitectura (module Maven)
+
+Proiectul e împărțit în module; fiecare are o singură responsabilitate și știe doar de modulele „sub” el.
+
+```
+exposition-web ──► app-jar ──► domain ◄── infrastructure
+   (HTTP)        (servicii)   (reguli)     (baza de date)
+                     │
+                     └──► domain-event            data-migration (Flyway)      pca-batch (joburi)
+```
+
+| Modul | Rol |
+| :--- | :--- |
+| `domain` | Entități și reguli de business, în Java pur (fără Spring, fără JPA). Agregate: `Car`, `Booking`, `User`, `RefreshToken`. Conține și „porturile” (`CarRepository` etc.). |
+| `app-jar` | Serviciile (cazurile de utilizare): încarcă agregatele, lasă domeniul să decidă, salvează, anunță evenimente. |
+| `infrastructure` | Mapările XML (`META-INF/orm/*.orm.xml`) și adaptoarele care implementează porturile cu Spring Data. |
+| `data-migration` | Scripturile Flyway (`db/migration/V*__*.sql`). Hibernate doar validează schema. |
+| `domain-event` | Evenimentele (`BookingCreatedEvent` etc.) și `DomainEventPublisher`. Acum circulă în aplicație; aici s-ar adăuga Kafka. |
+| `pca-batch` | Joburi programate (`OverdueBookingsJob`, zilnic la 08:00; se oprește cu `app.batch.enabled=false`). |
+| `exposition-web` | Controllere, DTO-uri, securitate și clasa care pornește aplicația. Din acest modul rezultă jar-ul final. |
+
 ## Porturi
 
 | Serviciu | Port |
@@ -36,7 +57,8 @@ podman compose up -d --build      # sau: docker compose up -d --build
 
 ```bash
 podman compose up -d db
-SECRET_KEY=$(grep SECRET_KEY .env | cut -d= -f2-) ./mvnw spring-boot:run
+./mvnw install -DskipTests            # o singură dată (și după ce schimbi alte module)
+SECRET_KEY=$(grep SECRET_KEY .env | cut -d= -f2-) ./mvnw -pl exposition-web spring-boot:run
 ```
 
 **Frontend:**
@@ -55,6 +77,8 @@ npm run dev
 
 Profilul `dev` creează contul de administrator `admin@admin.com` / `admin123`
 (se schimbă cu `ADMIN_EMAIL` și `ADMIN_PASSWORD`). Nu folosi profilul `dev` în producție.
+
+Schema bazei de date e creată de Flyway la pornire. O bază existentă (creată înainte de Flyway) e preluată automat ca punct de plecare.
 
 ## Endpoint-uri
 

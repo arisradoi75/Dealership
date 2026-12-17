@@ -1,3 +1,10 @@
 *
 !pom.xml
-!src
+!domain
+!domain-event
+!data-migration
+!app-jar
+!infrastructure
+!pca-batch
+!exposition-web
+**/target

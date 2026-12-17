@@ -1,0 +1,36 @@
+server:
+  port: ${SERVER_PORT:8080}
+
+spring:
+  application:
+    name: dealership
+  jpa:
+    # Entitățile din domain nu au adnotări JPA: mapările stau în fișiere XML, în modulul infrastructure.
+    mapping-resources: META-INF/orm/car.orm.xml,META-INF/orm/booking.orm.xml,META-INF/orm/user.orm.xml,META-INF/orm/motorcycle.orm.xml
+    hibernate:
+      # Tabelele le creează Flyway (modulul data-migration); Hibernate doar verifică dacă se potrivesc.
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_batch_fetch_size: 50
+  flyway:
+    # Baza de date existentă (creată de Hibernate înainte de Flyway) e luată ca punct de plecare, nu refăcută.
+    baseline-on-migrate: true
+  profiles:
+    active: dev
+
+springdoc:
+  swagger-ui:
+    persist-authorization: true
+
+jwt:
+  secret: ${SECRET_KEY}
+  access-expiration-ms: 2500000      # ~40 de minute
+  refresh-expiration-ms: 604800000   # 7 zile
+
+app:
+  batch:
+    enabled: true
+    overdue-cron: "0 0 8 * * *"   # în fiecare zi la 08:00
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:4200,http://localhost:5174}

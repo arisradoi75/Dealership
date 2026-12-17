@@ -1,0 +1,16 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:dealership;MODE=PostgreSQL
+    username: sa
+    password: ""
+
+app:
+  batch:
+    enabled: false
+
+jwt:
+  secret: dGVzdC1vbmx5LXNlY3JldC1rZXktZm9yLWp1bml0LXRlc3RzLTAxMjM0NTY3ODk=
+
+admin:
+  email: admin@test.com
+  password: admin-test
